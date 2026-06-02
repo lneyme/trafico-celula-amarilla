@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tráfico Célula Amarilla — Star5</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0F0F14;
+  --bg2:       #16161E;
+  --bg3:       #1E1E2A;
+  --border:    #2A2A3A;
+  --text:      #E8E6F0;
+  --muted:     #6B6B8A;
+  --accent:    #F0C040;
+
+  --rp:  #F09595; --rp-bg: #2A1515; --rp-ac: #FF8080;
+  --lx:  #B4B2A9; --lx-bg: #1E1E1A; --lx-ac: #D0CEC5;
+  --cr:  #FAC775; --cr-bg: #2A1E0A; --cr-ac: #FFB830;
+  --br:  #85B7EB; --br-bg: #0A1A2A; --br-ac: #60A0E0;
+  --bc:  #ED93B1; --bc-bg: #2A0E1A; --bc-ac: #E070A0;
+  --bg_: #7986CB; --bg_-bg:#0E1030; --bg_-ac:#6070C0;
+  --fc:  #81C784; --fc-bg: #0A1E0E; --fc-ac: #60B060;
+  --cp:  #5B8FA8; --cp-bg: #0A1520; --cp-ac: #4080A0;
+
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:13px}
+
+/* ── HEADER ── */
+.top-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+.logo{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.title{font-size:15px;font-weight:600;color:var(--text)}
+.subtitle{font-size:11px;color:var(--muted);margin-top:1px}
+.reload-btn{margin-left:auto;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font);display:flex;align-items:center;gap:6px;transition:border-color .2s}
+.reload-btn:hover{border-color:var(--accent);color:var(--accent)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;padding:0 24px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.tab{padding:10px 18px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── LAYOUT ── */
+.main{padding:20px 24px}
+.view{display:none}
+.view.active{display:block}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filter-select{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px;font-family:var(--font);cursor:pointer}
+.filter-select:focus{outline:none;border-color:var(--accent)}
+.clear-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--font)}
+.clear-btn:hover{color:var(--text);border-color:var(--text)}
+.result-count{font-size:11px;color:var(--muted);margin-left:auto}
+
+/* ── TRACKER TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+thead th{background:var(--bg3);padding:9px 12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--text)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:9px 12px;vertical-align:middle;font-size:12px}
+.client-chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.status-chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap}
+.date-val{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.date-val.urgent{color:#FF6B6B;font-weight:600}
+.date-val.soon{color:#FFB830;font-weight:600}
+.brief-text{font-size:11px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-tag{font-size:11px;color:var(--muted)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-card .num{font-size:28px;font-weight:700;line-height:1;color:var(--text)}
+.stat-card .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:4px}
+.stat-card.accent .num{color:var(--accent)}
+
+/* ── GANTT ── */
+.gantt-container{overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:var(--bg2)}
+.gantt-head{display:flex;border-bottom:1px solid var(--border)}
+.gantt-info{min-width:260px;width:260px;flex-shrink:0;background:var(--bg3)}
+.gantt-days{display:flex;flex:1;overflow:hidden}
+.gantt-month{background:var(--bg3);text-align:center;font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);padding:7px 4px;border-right:1px solid var(--border);text-transform:uppercase}
+.gantt-head-row{display:flex;border-bottom:1px solid var(--border)}
+.gantt-info-hdr{min-width:260px;width:260px;flex-shrink:0;padding:6px 12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--bg3)}
+.gantt-day-hdr{flex:1;text-align:center;font-size:9px;color:var(--muted);padding:4px 0;border-right:1px solid var(--border);background:var(--bg3);min-width:0}
+.gantt-day-hdr.we{background:#0F0F14;color:#333}
+.gantt-day-hdr.today-col{background:#1A1A10;color:var(--accent)}
+.gantt-row{display:flex;border-bottom:1px solid var(--border);min-height:34px;align-items:stretch}
+.gantt-row:last-child{border-bottom:none}
+.gantt-row:hover .gantt-cell-info{background:var(--bg3)}
+.gantt-cell-info{min-width:260px;width:260px;flex-shrink:0;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--border)}
+.gantt-cell-info .pname{font-size:12px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt-cell-info .cname{font-size:10px;margin-top:1px}
+.gantt-bar-area{flex:1;position:relative;display:flex;align-items:center}
+.gantt-day-cell{flex:1;height:100%;border-right:1px solid var(--border);min-width:0}
+.gantt-day-cell.we{background:rgba(255,255,255,.02)}
+.gantt-day-cell.today-col{background:rgba(240,192,64,.04)}
+.gantt-bar{position:absolute;height:18px;top:50%;transform:translateY(-50%);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;cursor:pointer;transition:opacity .15s;z-index:2}
+.gantt-bar:hover{opacity:.8}
+.gantt-bar .marker{position:absolute;top:50%;transform:translateY(-50%);font-size:8px;font-weight:800}
+.gantt-bar .marker.left{left:2px}
+.gantt-bar .marker.right{right:2px}
+.today-line{position:absolute;top:0;bottom:0;width:1.5px;background:var(--accent);opacity:.6;z-index:5;pointer-events:none}
+
+/* ── CARGA POR PERSONA ── */
+.carga-grid{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+.carga-table{border-collapse:collapse;width:100%}
+.carga-table th{background:var(--bg3);padding:7px 10px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border:1px solid var(--border);white-space:nowrap;text-align:center}
+.carga-table th.person-col{text-align:left;min-width:160px}
+.carga-table td{border:1px solid var(--border);padding:4px 6px;vertical-align:top;min-width:90px;font-size:10px}
+.carga-table td.person-cell{background:var(--bg2);padding:7px 10px;font-size:11px;min-width:160px}
+.carga-table td.person-cell .pname{font-weight:600;color:var(--text)}
+.carga-table td.person-cell .prole{font-size:9px;color:var(--muted);margin-top:1px}
+.carga-table tr.section-row td{background:var(--bg3);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;color:var(--muted)}
+.day-cell-empty{background:var(--bg)}
+.day-cell-proj{background:var(--bg2);cursor:pointer}
+.day-cell-proj:hover{filter:brightness(1.2)}
+.day-cell-multi{background:#1A120A;cursor:pointer}
+.proj-line{padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.proj-line.bold-hito{font-weight:700}
+.we-col{background:rgba(255,255,255,.015)!important}
+.today-col-carga{background:rgba(240,192,64,.05)!important}
+.month-sep{background:var(--bg3)!important;font-size:9px;color:var(--muted);text-align:center;padding:4px;font-weight:600;letter-spacing:.06em}
+
+/* ── TOOLTIP ── */
+.tooltip{position:fixed;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;max-width:280px;pointer-events:none;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,.5);display:none}
+.tooltip h4{font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.tooltip .tf{font-size:11px;color:var(--muted);margin-bottom:3px}
+.tooltip .tf span{color:var(--text)}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;justify-content:center;padding:60px;gap:12px;color:var(--muted);font-size:13px}
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-msg{background:#2A1515;border:1px solid #5A2525;border-radius:8px;padding:16px;color:#FF8080;font-size:13px;margin:20px 0}
+
+/* ── CLIENT COLORS ── */
+.cl-Ricardo-Pérez   {background:var(--rp-bg);color:var(--rp-ac)}
+.cl-Lexus           {background:var(--lx-bg);color:var(--lx-ac)}
+.cl-Cremoso         {background:var(--cr-bg);color:var(--cr-ac)}
+.cl-Blue-River      {background:var(--br-bg);color:var(--br-ac)}
+.cl-Baby-Castille   {background:var(--bc-bg);color:var(--bc-ac)}
+.cl-Banco-General   {background:var(--bg_-bg);color:var(--bg_-ac)}
+.cl-Fundacancer     {background:var(--fc-bg);color:var(--fc-ac)}
+.cl-Canal-de-Panamá {background:var(--cp-bg);color:var(--cp-ac)}
+.bar-Ricardo-Pérez   {background:var(--rp)}
+.bar-Lexus           {background:var(--lx)}
+.bar-Cremoso         {background:var(--cr)}
+.bar-Blue-River      {background:var(--br)}
+.bar-Baby-Castille   {background:var(--bc)}
+.bar-Banco-General   {background:var(--bg_)}
+.bar-Fundacancer     {background:var(--fc)}
+.bar-Canal-de-Panamá {background:var(--cp)}
+
+.st-Por-iniciar   {background:#1A1A1A;color:#888}
+.st-En-progreso   {background:#0E1A30;color:#60A0E0}
+.st-En-revisión   {background:#2A1E0A;color:#FFB830}
+.st-Presentado    {background:#1A0E30;color:#9080E0}
+.st-Aprobado      {background:#0A1E0E;color:#60B060}
+.st-En-producción {background:#2A0E0E;color:#FF6060}
+.st-Completado    {background:#0A1E14;color:#40C080}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <div class="logo">Star5 Agency</div>
+    <div class="title">Tráfico Célula Amarilla</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)">
+    <span class="status-dot"></span> En vivo desde Google Sheets
+  </div>
+  <button class="reload-btn" onclick="loadData()">↺ Actualizar</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('tracker')">Tracker</div>
+  <div class="tab" onclick="switchTab('gantt')">Timeline</div>
+  <div class="tab" onclick="switchTab('carga')">Carga por Persona</div>
+  <div class="tab" onclick="switchTab('resumen')">Resumen</div>
+</div>
+
+<div class="main">
+
+  <!-- TRACKER -->
+  <div id="view-tracker" class="view active">
+    <div class="filters">
+      <select class="filter-select" id="f-client" onchange="renderTracker()"><option value="">Todos los clientes</option></select>
+      <select class="filter-select" id="f-status" onchange="renderTracker()">
+        <option value="">Todos los estados</option>
+        <option>Por iniciar</option><option>En progreso</option><option>En revisión</option>
+        <option>Presentado</option><option>Aprobado</option><option>En producción</option><option>Completado</option>
+      </select>
+      <select class="filter-select" id="f-person" onchange="renderTracker()"><option value="">Todas las personas</option></select>
+      <button class="clear-btn" onclick="clearFilters()">✕ Limpiar</button>
+      <span class="result-count" id="result-count"></span>
+    </div>
+    <div id="tracker-content"><div class="loading"><div class="spinner"></div>Cargando datos...</div></div>
+  </div>
+
+  <!-- GANTT -->
+  <div id="view-gantt" class="view">
+    <div id="gantt-content"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </div>
+
+  <!-- CARGA -->
+  <div id="view-carga" class="view">
+    <div class="filters">
+      <select class="filter-select" id="f-carga-month" onchange="renderCarga()">
+        <option value="all">Jun + Jul + Ago</option>
+        <option value="6">Junio</option>
+        <option value="7">Julio</option>
+        <option value="8">Agosto</option>
+      </select>
+    </div>
+    <div id="carga-content"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="view-resumen" class="view">
+    <div id="resumen-content"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </div>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT6BDIPwIlobxMPyeYdag2mLFn9Y-4IOfoJ1UjiFcz-UPDxyxQ6kmPcQ8H567xb0ZCNIDf-QuZiT4Sr/pub?gid=0&single=true&output=csv";
+
+const CLIENTS = ["Ricardo Pérez","Lexus","Cremoso","Blue River","Baby Castille","Banco General","Fundacancer","Canal de Panamá"];
+const TEAM = [
+  {name:"Werner Lemke",    role:"Dir. General Creativo", section:"DIR. GENERAL CREATIVO"},
+  {name:"Trivi",           role:"Dir. Creativo",         section:"DIRECTORES CREATIVOS"},
+  {name:"Javi",            role:"Dir. Creativo",         section:"DIRECTORES CREATIVOS"},
+  {name:"Leslie N.",       role:"Dir. Arte",             section:"DIRECTORA DE ARTE"},
+  {name:"Maried",          role:"Creativo",              section:"CREATIVOS"},
+  {name:"Kevin",           role:"Creativo",              section:"CREATIVOS"},
+  {name:"Manuel",          role:"Creativo",              section:"CREATIVOS"},
+  {name:"Juan Pablo Pardo",role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Gabriela Castillo",role:"Diseñador",            section:"DISEÑADORES"},
+  {name:"Claudia Jaramillo",role:"Diseñador",            section:"DISEÑADORES"},
+  {name:"Rafael Quezada",  role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Josdanny Romero", role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Daniela Vanegas", role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Adolfo Joseph",   role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Edwin Portillo",  role:"Diseñador",             section:"DISEÑADORES"},
+  {name:"Gustavo Gorrichategui",role:"Diseñador",        section:"DISEÑADORES"},
+  {name:"Dalys Burnes",    role:"Diseñador",             section:"DISEÑADORES"},
+];
+
+let allProjects = [];
+let currentTab = 'tracker';
+
+// ── CSV parse ──────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if(lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line => {
+    const cols = [];
+    let inQ=false, cur='';
+    for(let ch of line){
+      if(ch==='"'){inQ=!inQ}
+      else if(ch===','&&!inQ){cols.push(cur.trim());cur='';}
+      else cur+=ch;
+    }
+    cols.push(cur.trim());
+    const obj={};
+    headers.forEach((h,i)=>obj[h]=cols[i]||'');
+    return obj;
+  }).filter(r=>r['Proyecto / Campaña']||r['Proyecto']);
+}
+
+function parseDate(s) {
+  if(!s) return null;
+  // try DD/MMM/YYYY or YYYY-MM-DD
+  const m1=s.match(/(\d{1,2})\/([A-Za-z]+)\/(\d{4})/);
+  if(m1){
+    const months={'ene':0,'feb':1,'mar':2,'abr':3,'may':4,'jun':5,
+                  'jul':6,'ago':7,'sep':8,'oct':9,'nov':10,'dic':11};
+    return new Date(+m1[3], months[m1[2].toLowerCase().slice(0,3)]||0, +m1[1]);
+  }
+  const m2=s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(m2) return new Date(+m2[1],+m2[2]-1,+m2[3]);
+  const m3=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m3) return new Date(+m3[3],+m3[1]-1,+m3[2]);
+  return null;
+}
+
+function fmtDate(dt) {
+  if(!dt) return '—';
+  return dt.toLocaleDateString('es-PA',{day:'2-digit',month:'short'});
+}
+
+function slugify(s){ return (s||'').replace(/\s+/g,'-').replace(/[^a-zA-ZÀ-ÿ0-9-]/g,''); }
+
+function urgency(dt) {
+  if(!dt) return '';
+  const diff=(dt-new Date())/86400000;
+  if(diff<0) return 'urgent';
+  if(diff<3) return 'urgent';
+  if(diff<7) return 'soon';
+  return '';
+}
+
+// ── LOAD ──────────────────────────────────────────────────────
+async function loadData() {
+  try {
+    const res = await fetch(CSV_URL+'&t='+Date.now());
+    const text = await res.text();
+    const rows = parseCSV(text);
+    allProjects = rows.map(r => ({
+      client:    r['Cliente']||'',
+      name:      r['Proyecto / Campaña']||r['Proyecto']||'',
+      brief:     r['Brief']||'',
+      status:    r['Estado']||'',
+      rev:       parseDate(r['F. Revisión Interna']||r['F. Revision Interna']||''),
+      pres:      parseDate(r['F. Presentación']||r['F. Presentacion']||''),
+      sal:       parseDate(r['F. Salida Campaña']||r['F. Salida Campana']||''),
+      dirCreat:  (r['Dir. Creativo']||'').split(',').map(x=>x.trim()).filter(Boolean),
+      dirArte:   (r['Dir. Arte']||'').split(',').map(x=>x.trim()).filter(Boolean),
+      creativo:  (r['Creativo']||'').split(',').map(x=>x.trim()).filter(Boolean),
+      disenador: (r['Diseñador']||r['Disenador']||'').split(',').map(x=>x.trim()).filter(Boolean),
+      entregables:r['Entregables']||'',
+      link:      r['Link Piezas']||'',
+      notas:     r['Notas']||'',
+    }));
+    populateFilters();
+    renderAll();
+  } catch(e) {
+    showError(e);
+  }
+}
+
+function showError(e){
+  const msg = `<div class="error-msg">⚠ No se pudo cargar Google Sheets. Verifica que el CSV esté publicado y recarga.<br><small>${e}</small></div>`;
+  ['tracker-content','gantt-content','carga-content','resumen-content'].forEach(id=>{
+    document.getElementById(id).innerHTML=msg;
+  });
+}
+
+function populateFilters(){
+  const clients=[...new Set(allProjects.map(p=>p.client).filter(Boolean))];
+  const sel=document.getElementById('f-client');
+  sel.innerHTML='<option value="">Todos los clientes</option>';
+  clients.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+
+  const persons=[...new Set(allProjects.flatMap(p=>[...p.dirCreat,...p.dirArte,...p.creativo,...p.disenador]).filter(Boolean))];
+  const psel=document.getElementById('f-person');
+  psel.innerHTML='<option value="">Todas las personas</option>';
+  persons.sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;psel.appendChild(o);});
+}
+
+function renderAll(){
+  renderTracker();
+  renderGantt();
+  renderCarga();
+  renderResumen();
+}
+
+function clearFilters(){
+  ['f-client','f-status','f-person'].forEach(id=>document.getElementById(id).value='');
+  renderTracker();
+}
+
+function getFiltered(){
+  const fc=document.getElementById('f-client').value;
+  const fs=document.getElementById('f-status').value;
+  const fp=document.getElementById('f-person').value;
+  return allProjects.filter(p=>{
+    if(fc && p.client!==fc) return false;
+    if(fs && p.status!==fs) return false;
+    if(fp && ![...p.dirCreat,...p.dirArte,...p.creativo,...p.disenador].includes(fp)) return false;
+    return true;
+  });
+}
+
+// ── TRACKER ───────────────────────────────────────────────────
+function renderTracker(){
+  const rows=getFiltered();
+  document.getElementById('result-count').textContent=`${rows.length} proyecto${rows.length!==1?'s':''}`;
+  if(!rows.length){
+    document.getElementById('tracker-content').innerHTML='<div class="loading">Sin resultados</div>';
+    return;
+  }
+  const today=new Date(); today.setHours(0,0,0,0);
+  let html=`<div class="table-wrap"><table>
+  <thead><tr>
+    <th>Cliente</th><th>Proyecto</th><th>Brief</th><th>Estado</th>
+    <th>Revisión</th><th>Presentación</th><th>Salida</th>
+    <th>Dir. Creativo</th><th>Dir. Arte</th><th>Creativo</th><th>Diseñador</th>
+    <th>Entregables</th>
+  </tr></thead><tbody>`;
+  rows.forEach(p=>{
+    const cs=slugify(p.client);
+    const ss=slugify(p.status);
+    html+=`<tr>
+      <td><span class="client-chip cl-${cs}">${p.client}</span></td>
+      <td style="font-weight:500;font-size:12px;max-width:180px">${p.name}</td>
+      <td><div class="brief-text" title="${p.brief}">${p.brief||'—'}</div></td>
+      <td><span class="status-chip st-${ss}">${p.status||'—'}</span></td>
+      <td><span class="date-val ${urgency(p.rev)}">${fmtDate(p.rev)}</span></td>
+      <td><span class="date-val ${urgency(p.pres)}">${fmtDate(p.pres)}</span></td>
+      <td><span class="date-val ${urgency(p.sal)}">${fmtDate(p.sal)}</span></td>
+      <td class="person-tag">${p.dirCreat.join(', ')||'—'}</td>
+      <td class="person-tag">${p.dirArte.join(', ')||'—'}</td>
+      <td class="person-tag">${p.creativo.join(', ')||'—'}</td>
+      <td class="person-tag">${p.disenador.join(', ')||'—'}</td>
+      <td><div class="brief-text" title="${p.entregables}">${p.entregables||'—'}</div></td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>`;
+  document.getElementById('tracker-content').innerHTML=html;
+}
+
+// ── GANTT ─────────────────────────────────────────────────────
+function renderGantt(){
+  const start=new Date(2026,5,1), end=new Date(2026,7,31);
+  const days=[];
+  for(let d=new Date(start);d<=end;d=new Date(d.getTime()+86400000)) days.push(new Date(d));
+  const today=new Date(); today.setHours(0,0,0,0);
+  const todayIdx=days.findIndex(d=>d.toDateString()===today.toDateString());
+  const WK=['D','L','M','X','J','V','S'];
+
+  // month headers
+  const months=[];
+  days.forEach(d=>{
+    const mk=`${d.getFullYear()}-${d.getMonth()}`;
+    if(!months.length||months[months.length-1].key!==mk)
+      months.push({key:mk,label:d.toLocaleDateString('es-PA',{month:'long',year:'numeric'}).toUpperCase(),count:1});
+    else months[months.length-1].count++;
+  });
+
+  const dayW=22; // px per day
+  const totalW=days.length*dayW;
+
+  let html=`<div class="gantt-container">`;
+
+  // row 1: months
+  html+=`<div style="display:flex;border-bottom:1px solid var(--border)">
+    <div style="min-width:260px;width:260px;background:var(--bg3);border-right:1px solid var(--border);padding:6px 12px;font-size:10px;font-weight:600;color:var(--muted)">PROYECTO</div>
+    <div style="display:flex;flex:1;overflow:hidden">`;
+  months.forEach(m=>{
+    html+=`<div style="width:${m.count*dayW}px;min-width:${m.count*dayW}px;background:var(--bg3);text-align:center;font-size:9px;font-weight:700;color:var(--muted);padding:6px 2px;border-right:1px solid var(--border);overflow:hidden;white-space:nowrap;letter-spacing:.06em">${m.label}</div>`;
+  });
+  html+=`</div></div>`;
+
+  // row 2: day numbers
+  html+=`<div style="display:flex;border-bottom:1px solid var(--border)">
+    <div style="min-width:260px;width:260px;background:var(--bg3);border-right:1px solid var(--border)"></div>
+    <div style="display:flex;flex:1">`;
+  days.forEach((d,i)=>{
+    const we=d.getDay()===0||d.getDay()===6;
+    const isTod=i===todayIdx;
+    html+=`<div style="width:${dayW}px;min-width:${dayW}px;text-align:center;font-size:9px;padding:3px 0;border-right:1px solid var(--border);${we?'color:#333;background:rgba(255,255,255,.02)':'color:var(--muted)'}${isTod?';color:var(--accent);font-weight:700;background:rgba(240,192,64,.08)':''}">${d.getDate()}</div>`;
+  });
+  html+=`</div></div>`;
+
+  // project rows
+  allProjects.forEach(p=>{
+    if(!p.rev||!p.sal) return;
+    const cs=slugify(p.client);
+    const startIdx=days.findIndex(d=>d>=p.rev);
+    const endIdx=days.findIndex(d=>d>=p.sal);
+    const si=Math.max(0,startIdx);
+    const ei=Math.min(days.length-1,endIdx<0?days.length-1:endIdx);
+    const barLeft=si*dayW;
+    const barW=(ei-si+1)*dayW;
+    const presIdx=p.pres?days.findIndex(d=>d.toDateString()===p.pres.toDateString()):-1;
+    const revIdx=days.findIndex(d=>d.toDateString()===p.rev.toDateString());
+    const salIdx=days.findIndex(d=>d.toDateString()===p.sal.toDateString());
+
+    html+=`<div class="gantt-row">
+      <div class="gantt-cell-info">
+        <div class="pname">${p.name}</div>
+        <div class="cname"><span class="client-chip cl-${cs}" style="font-size:9px;padding:1px 5px">${p.client}</span></div>
+      </div>
+      <div class="gantt-bar-area" style="position:relative;width:${totalW}px">`;
+
+    // day cells background
+    days.forEach((d,i)=>{
+      const we=d.getDay()===0||d.getDay()===6;
+      const isTod=i===todayIdx;
+      html+=`<div style="position:absolute;left:${i*dayW}px;top:0;width:${dayW}px;height:100%;border-right:1px solid var(--border);${we?'background:rgba(255,255,255,.015)':''}${isTod?'background:rgba(240,192,64,.04)':''}"></div>`;
+    });
+
+    // today line
+    if(todayIdx>=0) html+=`<div style="position:absolute;left:${todayIdx*dayW+dayW/2}px;top:0;bottom:0;width:1.5px;background:var(--accent);opacity:.5;z-index:5"></div>`;
+
+    // bar
+    html+=`<div class="gantt-bar bar-${cs}" style="left:${barLeft}px;width:${barW}px;opacity:.85" 
+      onmouseenter="showTooltip(event,'${p.name.replace(/'/g,"\\'")}','${p.client}','${fmtDate(p.rev)}','${fmtDate(p.pres)}','${fmtDate(p.sal)}','${p.status}')"
+      onmouseleave="hideTooltip()">`;
+    if(revIdx>=0&&revIdx>=si&&revIdx<=ei) html+=`<span style="position:absolute;left:${(revIdx-si)*dayW+2}px;font-size:8px;font-weight:900;color:rgba(0,0,0,.7)">R</span>`;
+    if(presIdx>=0&&presIdx>=si&&presIdx<=ei) html+=`<span style="position:absolute;left:${(presIdx-si)*dayW+2}px;font-size:8px;font-weight:900;color:rgba(0,0,0,.9)">P</span>`;
+    if(salIdx>=0&&salIdx>=si&&salIdx<=ei) html+=`<span style="position:absolute;right:2px;font-size:8px;font-weight:900;color:rgba(0,0,0,.7)">S</span>`;
+    html+=`</div>`;
+
+    html+=`</div></div>`;
+  });
+
+  html+=`</div>
+  <div style="display:flex;gap:16px;padding:12px 16px;font-size:11px;color:var(--muted);flex-wrap:wrap">
+    <span><b style="color:var(--text)">R</b> = Revisión interna</span>
+    <span><b style="color:var(--text)">P</b> = Presentación al cliente</span>
+    <span><b style="color:var(--text)">S</b> = Salida de campaña</span>
+    <span style="margin-left:auto;color:var(--accent)">│ = Hoy</span>
+  </div>`;
+
+  document.getElementById('gantt-content').innerHTML=html;
+}
+
+// ── CARGA POR PERSONA ─────────────────────────────────────────
+function renderCarga(){
+  const mFilter=document.getElementById('f-carga-month').value;
+  const start=new Date(2026,5,1), end=new Date(2026,7,31);
+  let workDays=[];
+  for(let d=new Date(start);d<=end;d=new Date(d.getTime()+86400000)){
+    if(d.getDay()>0&&d.getDay()<6){
+      if(mFilter==='all'||d.getMonth()+1===+mFilter) workDays.push(new Date(d));
+    }
+  }
+  const today=new Date(); today.setHours(0,0,0,0);
+  const WK=['D','L','M','X','J','V','S'];
+
+  // build assign
+  const assign={};
+  TEAM.forEach(t=>{ assign[t.name]={}; workDays.forEach(d=>{ assign[t.name][d.toDateString()]=[];});});
+  allProjects.forEach(p=>{
+    if(!p.rev||!p.sal) return;
+    [...p.dirCreat,...p.dirArte,...p.creativo,...p.disenador].forEach(person=>{
+      if(!person||!assign[person]) return;
+      workDays.forEach(day=>{
+        if(day>=p.rev&&day<=p.sal){
+          const k=day.toDateString();
+          const exists=assign[person][k].find(x=>x.name===p.name);
+          if(!exists){
+            assign[person][k].push({
+              name:p.name, client:p.client,
+              isRev:p.rev&&day.toDateString()===p.rev.toDateString(),
+              isPres:p.pres&&day.toDateString()===p.pres.toDateString(),
+              isSal:p.sal&&day.toDateString()===p.sal.toDateString(),
+            });
+          }
+        }
+      });
+    });
+  });
+
+  // group days by month for headers
+  const monthGroups=[];
+  workDays.forEach(d=>{
+    const mk=d.getMonth();
+    if(!monthGroups.length||monthGroups[monthGroups.length-1].month!==mk)
+      monthGroups.push({month:mk,label:d.toLocaleDateString('es-PA',{month:'long'}).toUpperCase(),days:[d]});
+    else monthGroups[monthGroups.length-1].days.push(d);
+  });
+
+  let html=`<div class="carga-grid"><table class="carga-table"><thead>`;
+  // row 1: months
+  html+=`<tr><th class="person-col">Persona</th>`;
+  monthGroups.forEach(mg=>{
+    html+=`<th colspan="${mg.days.length}" style="text-align:center;background:var(--bg3);border:1px solid var(--border);font-size:9px;letter-spacing:.08em">${mg.label}</th>`;
+  });
+  html+=`</tr>`;
+  // row 2: day numbers
+  html+=`<tr><th class="person-col"></th>`;
+  workDays.forEach(d=>{
+    const isMon=d.getDay()===1;
+    const isTod=d.toDateString()===today.toDateString();
+    html+=`<th style="min-width:70px;font-family:var(--mono);${isTod?'color:var(--accent);background:rgba(240,192,64,.08)':''}${isMon?'background:var(--bg3)':''}">${d.getDate()} ${WK[d.getDay()]}</th>`;
+  });
+  html+=`</tr></thead><tbody>`;
+
+  // sections
+  const sections=[...new Set(TEAM.map(t=>t.section))];
+  sections.forEach(sec=>{
+    const members=TEAM.filter(t=>t.section===sec);
+    html+=`<tr class="section-row"><td colspan="${workDays.length+1}">${sec}</td></tr>`;
+    members.forEach(member=>{
+      html+=`<tr><td class="person-cell"><div class="pname">${member.name}</div><div class="prole">${member.role}</div></td>`;
+      workDays.forEach(day=>{
+        const k=day.toDateString();
+        const projs=(assign[member.name]||{})[k]||[];
+        const isTod=k===today.toDateString();
+        if(projs.length===0){
+          html+=`<td class="day-cell-empty${isTod?' today-col-carga':''}"></td>`;
+        } else {
+          const hasPres=projs.some(x=>x.isPres);
+          const hasRev=projs.some(x=>x.isRev);
+          const hasSal=projs.some(x=>x.isSal);
+          let bg=hasPres?'#1A1005':hasRev?'#141005':hasSal?'#051405':'var(--bg2)';
+          let borderLeft=projs.length>1?'3px solid #E65100':'3px solid '+getClientColor(projs[0].client);
+          html+=`<td class="day-cell-proj${isTod?' today-col-carga':''}" style="background:${bg};border-left:${borderLeft}">`;
+          projs.forEach((proj,i)=>{
+            const hito=proj.isPres?' <b>▶PRES</b>':proj.isRev?' <b>★REV</b>':proj.isSal?' <b>✓SAL</b>':'';
+            const bold=proj.isPres||proj.isRev||proj.isSal;
+            html+=`<div class="proj-line${bold?' bold-hito':''}" style="color:${getClientColor(proj.client)}" title="${proj.client}: ${proj.name}">${i+1}. ${proj.name}${hito}</div>`;
+          });
+          html+=`</td>`;
+        }
+      });
+      html+=`</tr>`;
+    });
+  });
+
+  html+=`</tbody></table></div>
+  <div style="display:flex;gap:16px;padding:12px 0;font-size:11px;color:var(--muted);flex-wrap:wrap">
+    <span><b style="color:#FFB830">★ REV</b> = Revisión interna</span>
+    <span><b style="color:#FF8C40">▶ PRES</b> = Presentación al cliente</span>
+    <span><b style="color:#60B060">✓ SAL</b> = Salida de campaña</span>
+    <span><b style="color:#E65100">Borde naranja</b> = más de 1 proyecto ese día</span>
+  </div>`;
+
+  document.getElementById('carga-content').innerHTML=html;
+}
+
+function getClientColor(cl){
+  const map={
+    "Ricardo Pérez":"#F09595","Lexus":"#B4B2A9","Cremoso":"#FAC775",
+    "Blue River":"#85B7EB","Baby Castille":"#ED93B1","Banco General":"#7986CB",
+    "Fundacancer":"#81C784","Canal de Panamá":"#5B8FA8",
+  };
+  return map[cl]||"#888";
+}
+
+// ── RESUMEN ───────────────────────────────────────────────────
+function renderResumen(){
+  const statuses=["Por iniciar","En progreso","En revisión","Presentado","Aprobado","En producción","Completado"];
+  let html=`<div class="stats-grid">
+    <div class="stat-card accent"><div class="num">${allProjects.length}</div><div class="lbl">Total proyectos</div></div>
+    <div class="stat-card"><div class="num" style="color:#60A0E0">${allProjects.filter(p=>p.status==='En progreso').length}</div><div class="lbl">En progreso</div></div>
+    <div class="stat-card"><div class="num" style="color:#FFB830">${allProjects.filter(p=>p.status==='En revisión').length}</div><div class="lbl">En revisión</div></div>
+    <div class="stat-card"><div class="num" style="color:#60B060">${allProjects.filter(p=>['Aprobado','Completado'].includes(p.status)).length}</div><div class="lbl">Aprobados/Completos</div></div>
+  </div>`;
+
+  // por cliente
+  html+=`<h3 style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Por cliente</h3>`;
+  html+=`<div class="table-wrap" style="margin-bottom:24px"><table><thead><tr><th>Cliente</th>${statuses.map(s=>`<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  CLIENTS.forEach(cl=>{
+    const ps=allProjects.filter(p=>p.client===cl);
+    const cs=slugify(cl);
+    html+=`<tr><td><span class="client-chip cl-${cs}">${cl}</span></td>`;
+    statuses.forEach(s=>{
+      const n=ps.filter(p=>p.status===s).length;
+      html+=`<td style="text-align:center;font-family:var(--mono);color:${n>0?'var(--text)':'var(--border)'}">${n>0?n:'·'}</td>`;
+    });
+    html+=`<td style="text-align:center;font-weight:700;font-family:var(--mono);color:var(--accent)">${ps.length}</td></tr>`;
+  });
+  html+=`</tbody></table></div>`;
+
+  // por persona
+  html+=`<h3 style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Carga total por persona</h3>`;
+  html+=`<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Rol</th><th>Proyectos activos</th><th>Clientes</th></tr></thead><tbody>`;
+  TEAM.forEach(t=>{
+    const ps=allProjects.filter(p=>[...p.dirCreat,...p.dirArte,...p.creativo,...p.disenador].includes(t.name)&&!['Completado','Aprobado'].includes(p.status));
+    const clients=[...new Set(ps.map(p=>p.client))];
+    html+=`<tr>
+      <td style="font-weight:500">${t.name}</td>
+      <td style="color:var(--muted);font-size:11px">${t.role}</td>
+      <td style="text-align:center;font-family:var(--mono);color:${ps.length>3?'#FF8080':ps.length>1?'#FFB830':'var(--text)'};font-weight:${ps.length>0?'700':'400'}">${ps.length||'·'}</td>
+      <td style="font-size:11px;color:var(--muted)">${clients.join(', ')||'—'}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>`;
+
+  document.getElementById('resumen-content').innerHTML=html;
+}
+
+// ── TOOLTIP ───────────────────────────────────────────────────
+function showTooltip(e,name,client,rev,pres,sal,status){
+  const t=document.getElementById('tooltip');
+  t.innerHTML=`<h4>${name}</h4>
+    <div class="tf">Cliente: <span>${client}</span></div>
+    <div class="tf">Estado: <span>${status}</span></div>
+    <div class="tf">Revisión: <span>${rev}</span></div>
+    <div class="tf">Presentación: <span>${pres}</span></div>
+    <div class="tf">Salida: <span>${sal}</span></div>`;
+  t.style.display='block';
+  t.style.left=(e.clientX+12)+'px';
+  t.style.top=(e.clientY-10)+'px';
+}
+function hideTooltip(){ document.getElementById('tooltip').style.display='none'; }
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const tabs=['tracker','gantt','carga','resumen'];
+    t.classList.toggle('active',tabs[i]===tab);
+  });
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadData();
+// Auto-refresh cada 60 segundos
+setInterval(()=>{ loadData(); }, 60000);
+</script>
+</body>
+</html>
